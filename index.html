@@ -1,0 +1,961 @@
+አሁን ጨዋታውን ሙሉ በሙሉ አሻሽያለሁ፦
+
+· ረጅም መንገድ (እስከ 1000x ድረስ) – መንገዱ ማለቂያ የሌለው ነው። ዶሮዋ በማያ ገጹ ታችኛው ክፍል ላይ ተስተካክላ ትቆማለች፣ መስመሮቹ ወደ ታች ይንከባለላሉ። እያንዳንዱ መስመር ከዶሮዋ ስር ሲያልፍ ማባዣው በ 0.20 ይጨምራል። ስለዚህ ብዙ መስመሮችን በማለፍ ማባዣውን ከፍ ማድረግ ይቻላል (1000x ለመድረስ 5000 መስመር ያስፈልጋል)።
+· ተጨባጭ ስዕሎች
+  · መኪናዎች – አራት ማዕዘን ቅርጽ ያላቸው፣ መስኮት፣ ጎማዎች፣ ጥላ ያላቸው በዝርዝር ተስለዋል።
+  · ዶሮ – ቢጫ ክብ አካል፣ ቀይ ኮረንጅ (comb)፣ ብርቱካናማ ምንቅስቃሴ (beak)፣ ጥቁር ዓይኖች።
+  · አስፋልት – ግራጫ ቀለም፣ ነጭ የተሰነጣጠለ መስመር፣ የመንገድ ጠርዝ።
+· ሙሉ ስክሪን ተኳሃኝ – canvas ለሙሉ ስክሪን ይስፋፋል (ሆኖም ከላይ/ታች ያሉት አዝራሮች እና መረጃዎች ይታያሉ)።
+· ኦውነር ፓኔል – አሁንም በማያ ገጹ ላይ 5 ጊዜ በፍጥነት በመንካት ይከፈታል (ፓስወርድ fuadJEMAL567)።
+· አድሚን ፓኔል – በድርብ ጠቅታ ይከፈታል (ነባሪ ፓስወርድ fuadiran2129)።
+
+ሁሉም የአስተዳዳሪ እንቅስቃሴዎች በ admin_logs ውስጥ ይመዘገባሉ።
+
+```html
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ዶሮ መንገድ ተሻጋሪ - እስከ 1000x</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #0a0a1a;
+            font-family: 'Segoe UI', system-ui;
+            color: white;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        /* Authentication screens same as before (minimal changes) */
+        .auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a1a, #050510);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        .auth-card {
+            background: linear-gradient(135deg, #1a1a2e, #0f0f1a);
+            border-radius: 48px;
+            padding: 40px 30px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid #ffd70044;
+        }
+        .brand {
+            font-size: 56px;
+            font-weight: 900;
+            text-align: center;
+            color: #ffd700;
+            margin-bottom: 30px;
+        }
+        .tab-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 40px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #ffd700;
+            color: #000;
+        }
+        .tab-btn:not(.active) {
+            background: #2a2a3a;
+            color: #aaa;
+        }
+        .input-field {
+            width: 100%;
+            background: #0f0f1a;
+            border: 1px solid #2a2a3a;
+            border-radius: 40px;
+            padding: 16px 20px;
+            color: white;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+        .btn-gold {
+            width: 100%;
+            background: linear-gradient(95deg, #ffd700, #ff8c00);
+            border: none;
+            border-radius: 40px;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            cursor: pointer;
+        }
+        .bonus-text {
+            background: #2ecc7133;
+            border: 1px solid #2ecc71;
+            border-radius: 30px;
+            padding: 12px;
+            text-align: center;
+            font-size: 13px;
+            margin-bottom: 20px;
+            color: #2ecc71;
+        }
+        .error-msg {
+            color: #ff6b6b;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 13px;
+        }
+        .forgot-link {
+            text-align: right;
+            margin-top: -5px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #aaa;
+        }
+        .forgot-link:hover {
+            color: #ffd700;
+        }
+
+        /* Game UI */
+        #gameContainer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            flex-direction: column;
+        }
+        .game-header {
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            z-index: 10;
+        }
+        .balance-box {
+            font-size: 14px;
+        }
+        .balance-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .user-id {
+            font-family: monospace;
+            background: #00000066;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        .history-row {
+            position: absolute;
+            top: 70px;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.5);
+            padding: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .history-item {
+            display: inline-block;
+            background: #1e1e2e;
+            border-radius: 20px;
+            padding: 4px 12px;
+            margin: 0 4px;
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffd700;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #1a2a1a;
+        }
+        .game-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            margin: 15px;
+            padding: 15px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .multiplier-box {
+            text-align: center;
+            background: #00000099;
+            border-radius: 50px;
+            padding: 8px;
+        }
+        .current-multiplier {
+            font-size: 42px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .win-amount {
+            font-size: 18px;
+            color: #2ecc71;
+        }
+        .bet-control {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #1e1e2e;
+            border-radius: 60px;
+            padding: 5px 15px;
+        }
+        .bet-control input {
+            background: transparent;
+            border: none;
+            color: #ffd700;
+            font-size: 20px;
+            font-weight: bold;
+            width: 100px;
+            text-align: center;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .collect-btn, .go-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 50px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+        }
+        .collect-btn {
+            background: linear-gradient(95deg, #2ecc71, #27ae60);
+            color: white;
+        }
+        .go-btn {
+            background: linear-gradient(95deg, #ffd700, #ff8c00);
+            color: #000;
+        }
+        .allin-btn {
+            background: #e63946;
+            border: none;
+            border-radius: 40px;
+            padding: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+        }
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #0f0f1a;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 20px;
+            z-index: 30;
+        }
+        .nav-item {
+            text-align: center;
+            color: #8a8a9a;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .nav-item i {
+            font-size: 22px;
+            display: block;
+        }
+
+        /* Modals and panels (same as before) */
+        .modal, .admin-panel, .owner-panel { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.95); z-index: 5000; overflow-y: auto; padding: 20px; }
+        .modal-card, .admin-card, .owner-card { background: #14141c; border-radius: 25px; padding: 20px; margin-bottom: 20px; border: 1px solid #ffd700; }
+        .list-scroll { max-height: 220px; overflow-y: auto; background: #0f0f17; border-radius: 20px; padding: 10px; }
+        .list-item { padding: 12px; border-bottom: 1px solid #2a2a3a; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+        .log-item { background: #1e1e2e; border-radius: 20px; padding: 12px; margin-bottom: 8px; font-size: 12px; }
+        .log-admin { color: #ffd700; }
+        button { cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen" class="auth-container">
+    <div class="auth-card">
+        <div class="brand">🐔 ROAD CROSS</div>
+        <div class="tab-buttons">
+            <button id="loginTabBtn" class="tab-btn active" onclick="switchAuth('login')">🔐 ግባ</button>
+            <button id="regTabBtn" class="tab-btn" onclick="switchAuth('register')">📝 ተመዝገብ</button>
+        </div>
+        <div id="loginPanel">
+            <input type="number" id="loginPhone" class="input-field" placeholder="ስልክ ቁጥር">
+            <input type="password" id="loginPass" class="input-field" placeholder="ፓስወርድ">
+            <div class="forgot-link" onclick="showForgotPassword()">ረሳሁት?</div>
+            <button class="btn-gold" onclick="handleLogin()">ወደ ጨዋታ ግባ</button>
+        </div>
+        <div id="regPanel" style="display:none;">
+            <div class="bonus-text">🎁 አዲስ ምዝገባ 50 ብር ነጻ ቦነስ!</div>
+            <input type="number" id="regPhone" class="input-field" placeholder="ስልክ ቁጥር">
+            <input type="password" id="regPass" class="input-field" placeholder="ፓስወርድ (ከ4 ፊደል)">
+            <button class="btn-gold" onclick="handleRegister()">ተመዝገብ & ቦነስ አግኝ</button>
+        </div>
+        <div id="authError" class="error-msg"></div>
+    </div>
+</div>
+
+<!-- Game Container -->
+<div id="gameContainer">
+    <div class="game-header">
+        <div class="balance-box">
+            <div>💰 ባላንስ</div>
+            <div class="balance-amount" id="balanceAmount">0.00</div>
+        </div>
+        <div class="user-id" id="userId">ID: ---</div>
+    </div>
+    <div class="history-row" id="historyRow"></div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="game-panel">
+        <div class="multiplier-box">
+            <div class="current-multiplier" id="currentMultiplier">1.00x</div>
+            <div class="win-amount" id="winAmountDisplay"></div>
+        </div>
+        <div class="bet-control">
+            <span>💰 ውርርድ</span>
+            <input type="number" id="betInput" value="10" step="1" min="1">
+            <button class="allin-btn" id="allinBtn">ALL IN</button>
+        </div>
+        <div class="action-buttons">
+            <button class="collect-btn" id="collectBtn">💎 COLLECT</button>
+            <button class="go-btn" id="goBtn">🚀 GO!</button>
+        </div>
+    </div>
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="location.reload()"><i class="fas fa-gamepad"></i><span>GAME</span></div>
+        <div class="nav-item" onclick="openDeposit()"><i class="fas fa-coins"></i><span>DEPOSIT</span></div>
+        <div class="nav-item" onclick="openWithdraw()"><i class="fas fa-hand-holding-usd"></i><span>WITHDRAW</span></div>
+    </div>
+</div>
+
+<!-- Deposit/Withdraw Modals -->
+<div id="depositModal" class="modal"><div class="modal-card"><h2 style="color:#ffd700;">📱 ብር ሙላ</h2><p>በቴሌብር ወደ 0998012433 ይላኩ</p><div style="background:#000; padding:15px; border-radius:30px; margin:15px 0;"><h3>0998012433</h3><small>FUAD</small></div><input type="text" id="depositName" placeholder="የላኪ ስም"><input type="number" id="depositAmount" placeholder="መጠን"><button onclick="submitDeposit()" style="background:#ffd700; border:none; padding:12px; border-radius:30px;">ጥያቄ ላክ</button><button onclick="closeDeposit()" style="background:#333; margin-top:10px;">ዝጋ</button></div></div>
+<div id="withdrawModal" class="modal"><div class="modal-card"><h2 style="color:#ffd700;">💸 ገንዘብ አውጣ</h2><input type="number" id="withdrawAmount" placeholder="መጠን (ከ100)"><input type="text" id="withdrawAccount" placeholder="ቴሌብር ቁጥር"><button onclick="submitWithdraw()" style="background:#e63946; border:none; padding:12px; border-radius:30px;">ጥያቄ ላክ</button><button onclick="closeWithdraw()" style="background:#333; margin-top:10px;">ዝጋ</button></div></div>
+
+<!-- Admin Panel -->
+<div id="adminPanel" class="admin-panel">
+    <div style="display:flex; justify-content:space-between;">
+        <h2 style="color:#ffd700;">👑 ADMIN</h2>
+        <button onclick="closeAdmin()" style="background:#e63946; padding:10px 20px; border-radius:30px;">ዝጋ</button>
+    </div>
+    <div class="admin-card">
+        <h3>⚡ ፈጣን ሪቻርጅ</h3>
+        <input type="text" id="adminTarget" placeholder="የተጫዋች ስልክ" style="width:100%; padding:12px; margin:10px 0; border-radius:20px;">
+        <input type="number" id="adminAmt" placeholder="ብር" style="width:100%; padding:12px; margin:10px 0; border-radius:20px;">
+        <button onclick="adminRecharge()" style="background:#ffd700; border:none; padding:12px; border-radius:30px;">ክሬዲት ሙላ (+) </button>
+        <button onclick="adminDeduct()" style="background:#e63946; border:none; padding:12px; border-radius:30px; margin-top:8px;">ከባላንስ ቀንስ (-)</button>
+    </div>
+    <div class="admin-card">
+        <h3>📋 የዲፖዚት ጥያቄዎች</h3>
+        <div id="adminDepositsList" class="list-scroll"></div>
+    </div>
+    <div class="admin-card">
+        <h3>📋 የወጪ ጥያቄዎች</h3>
+        <div id="adminWithdrawsList" class="list-scroll"></div>
+    </div>
+    <div class="admin-card">
+        <h3>👥 ሁሉም ተጫዋቾች</h3>
+        <div id="adminUsersList" class="list-scroll"></div>
+    </div>
+</div>
+
+<!-- Owner Panel -->
+<div id="ownerPanel" class="owner-panel">
+    <div style="display:flex; justify-content:space-between;">
+        <h2 style="color:#ffd700;">👑 ኦውነር ፓኔል</h2>
+        <button onclick="closeOwnerPanel()" style="background:#e63946; padding:10px 20px; border-radius:30px;">ዝጋ</button>
+    </div>
+    <div class="owner-card">
+        <h3>🔐 አድሚን ፓስወርድ መቀየር</h3>
+        <input type="text" id="newAdminPass" placeholder="አዲስ ፓስወርድ" style="width:100%; padding:12px; margin:10px 0; border-radius:20px;">
+        <button onclick="changeAdminPassword()" style="background:#ffd700; border:none; padding:12px; border-radius:30px;">ፓስወርድ ቀይር</button>
+    </div>
+    <div class="owner-card">
+        <h3>📋 የአስተዳዳሪ እንቅስቃሴ ምዝግብ ማስታወሻ</h3>
+        <div id="adminLogsList" class="list-scroll"></div>
+    </div>
+</div>
+
+<script>
+    // Firebase Config
+    const firebaseConfig = { databaseURL: "https://keno-for-default-rtdb.firebaseio.com/" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentUser = null;
+    let currentIp = "";
+    let gameActive = false;
+    let currentBet = 0;
+    let currentMultiplier = 1.00;
+    let animationId = null;
+    let lanes = [];          // each lane: { y, cars, crossed }
+    let laneHeight = 80;     // pixels per lane
+    let scrollSpeed = 1.5;   // pixels per frame
+    let chickenY = 0;        // fixed Y coordinate (bottom part)
+    let canvas = null, ctx = null;
+    let gameOver = false;
+    let collected = false;
+    let resultHistory = [];
+    let laneCounter = 0;
+
+    // Helper functions
+    function maskPhone(phone) {
+        if (!phone) return "09******";
+        let s = phone.toString();
+        if (s.length <= 6) return s;
+        return s.substring(0,2) + "****" + s.substring(s.length-2);
+    }
+
+    async function updateBalanceDisplay() {
+        if(currentUser) {
+            document.getElementById('balanceAmount').innerText = currentUser.balance.toFixed(2);
+            document.getElementById('userId').innerText = `ID: ${maskPhone(currentUser.id)}`;
+        }
+    }
+
+    function addToHistory(mult) {
+        resultHistory.unshift(mult);
+        if(resultHistory.length > 8) resultHistory.pop();
+        const container = document.getElementById('historyRow');
+        container.innerHTML = resultHistory.map(m => `<div class="history-item">${m.toFixed(2)}x</div>`).join('');
+    }
+
+    // Generate a random car for a lane
+    function generateCarsForLane() {
+        let carCount = Math.floor(Math.random() * 2) + 1; // 1 or 2 cars
+        let cars = [];
+        for(let i=0; i<carCount; i++) {
+            let x = Math.random() * (canvas.width - 50) + 25;
+            let direction = Math.random() < 0.5 ? -1 : 1;
+            let speed = 1 + Math.random() * 2;
+            cars.push({ x, direction, speed, width: 45, height: 35 });
+        }
+        return cars;
+    }
+
+    // Add a new lane at the top (y = -laneHeight)
+    function addLane() {
+        lanes.unshift({
+            y: -laneHeight,
+            cars: generateCarsForLane(),
+            crossed: false
+        });
+    }
+
+    // Update lanes: move down, remove those that passed the chicken, increase multiplier
+    function updateLanes() {
+        if(!gameActive || gameOver || collected) return;
+        for(let i=0; i<lanes.length; i++) {
+            lanes[i].y += scrollSpeed;
+        }
+        // Check if the lane just below chicken Y (lane's bottom > chickenY) is not crossed
+        let chickenBottom = chickenY + laneHeight*0.7; // chicken collision zone
+        for(let i=0; i<lanes.length; i++) {
+            let lane = lanes[i];
+            if(!lane.crossed && lane.y + laneHeight > chickenY) {
+                lane.crossed = true;
+                // increase multiplier
+                currentMultiplier += 0.20;
+                document.getElementById('currentMultiplier').innerText = currentMultiplier.toFixed(2) + 'x';
+                let potentialWin = currentBet * currentMultiplier;
+                document.getElementById('winAmountDisplay').innerHTML = `💰 ቢሰበስቡ: ${potentialWin.toFixed(2)} ETB`;
+                break;
+            }
+        }
+        // Remove lanes that are far below (beyond bottom)
+        lanes = lanes.filter(l => l.y < canvas.height + laneHeight);
+        // Add new lanes at top if needed (keep about 6 lanes on screen)
+        while(lanes.length < 8) {
+            addLane();
+        }
+    }
+
+    // Collision detection: chicken vs cars in the lane that is currently at chickenY
+    function checkCollision() {
+        if(!gameActive || gameOver || collected) return false;
+        // find the lane that is at chickenY (the one that is being crossed)
+        let activeLane = null;
+        for(let lane of lanes) {
+            if(lane.y <= chickenY && lane.y + laneHeight >= chickenY) {
+                activeLane = lane;
+                break;
+            }
+        }
+        if(!activeLane) return false;
+        let chickenRect = {
+            x: canvas.width/2 - 25,
+            y: chickenY - 20,
+            w: 50,
+            h: 40
+        };
+        for(let car of activeLane.cars) {
+            let carRect = {
+                x: car.x - car.width/2,
+                y: activeLane.y + laneHeight/2 - car.height/2,
+                w: car.width,
+                h: car.height
+            };
+            if(chickenRect.x < carRect.x + carRect.w &&
+               chickenRect.x + chickenRect.w > carRect.x &&
+               chickenRect.y < carRect.y + carRect.h &&
+               chickenRect.y + chickenRect.h > carRect.y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Update cars positions (move horizontally)
+    function updateCars() {
+        for(let lane of lanes) {
+            for(let car of lane.cars) {
+                car.x += car.direction * car.speed;
+                if(car.x < -50) car.x = canvas.width + 50;
+                if(car.x > canvas.width + 50) car.x = -50;
+            }
+        }
+    }
+
+    // Draw everything
+    function draw() {
+        if(!ctx) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Draw asphalt background and road markings
+        for(let i=0; i<lanes.length; i++) {
+            let lane = lanes[i];
+            let y = lane.y;
+            ctx.fillStyle = "#2c2c2c";
+            ctx.fillRect(0, y, canvas.width, laneHeight);
+            ctx.fillStyle = "#4a4a4a";
+            ctx.fillRect(0, y+2, canvas.width, laneHeight-4);
+            // dashed line
+            ctx.beginPath();
+            ctx.setLineDash([20, 30]);
+            ctx.strokeStyle = "#ffd966";
+            ctx.lineWidth = 3;
+            ctx.moveTo(0, y + laneHeight/2);
+            ctx.lineTo(canvas.width, y + laneHeight/2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            // edge lines
+            ctx.strokeStyle = "#b8860b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, y+2);
+            ctx.lineTo(canvas.width, y+2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, y+laneHeight-2);
+            ctx.lineTo(canvas.width, y+laneHeight-2);
+            ctx.stroke();
+
+            // Draw cars
+            for(let car of lane.cars) {
+                let carY = y + laneHeight/2 - car.height/2;
+                ctx.fillStyle = "#e63946";
+                ctx.shadowBlur = 4;
+                ctx.shadowColor = "black";
+                ctx.fillRect(car.x - car.width/2, carY, car.width, car.height);
+                // windows
+                ctx.fillStyle = "#87CEEB";
+                ctx.fillRect(car.x - car.width/2 + 5, carY + 5, 10, 12);
+                ctx.fillRect(car.x - car.width/2 + car.width - 15, carY + 5, 10, 12);
+                // wheels
+                ctx.fillStyle = "#111";
+                ctx.fillRect(car.x - car.width/2 + 5, carY + car.height-8, 8, 6);
+                ctx.fillRect(car.x - car.width/2 + car.width - 13, carY + car.height-8, 8, 6);
+                ctx.fillRect(car.x - car.width/2 + 5, carY + 2, 8, 6);
+                ctx.fillRect(car.x - car.width/2 + car.width - 13, carY + 2, 8, 6);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Draw chicken (detailed)
+        let chickenX = canvas.width/2 - 25;
+        let chickenYPos = chickenY - 20;
+        ctx.fillStyle = "#f4d03f";
+        ctx.beginPath();
+        ctx.ellipse(chickenX+25, chickenYPos+20, 25, 20, 0, 0, 2*Math.PI);
+        ctx.fill();
+        ctx.fillStyle = "#e67e22";
+        ctx.beginPath();
+        ctx.moveTo(chickenX+40, chickenYPos+10);
+        ctx.lineTo(chickenX+55, chickenYPos+15);
+        ctx.lineTo(chickenX+40, chickenYPos+20);
+        ctx.fill();
+        // comb
+        ctx.fillStyle = "#e63946";
+        ctx.beginPath();
+        ctx.moveTo(chickenX+15, chickenYPos+5);
+        ctx.lineTo(chickenX+25, chickenYPos-5);
+        ctx.lineTo(chickenX+35, chickenYPos+5);
+        ctx.fill();
+        // eye
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(chickenX+15, chickenYPos+15, 3, 0, 2*Math.PI);
+        ctx.fill();
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(chickenX+13, chickenYPos+13, 1, 0, 2*Math.PI);
+        ctx.fill();
+        // beak
+        ctx.fillStyle = "#e67e22";
+        ctx.beginPath();
+        ctx.moveTo(chickenX+30, chickenYPos+18);
+        ctx.lineTo(chickenX+40, chickenYPos+22);
+        ctx.lineTo(chickenX+30, chickenYPos+26);
+        ctx.fill();
+    }
+
+    // Main animation loop
+    function animate() {
+        if(!gameActive || gameOver || collected) {
+            draw();
+            requestAnimationFrame(animate);
+            return;
+        }
+        updateLanes();
+        updateCars();
+        draw();
+        if(checkCollision()) {
+            crashGame();
+        }
+        requestAnimationFrame(animate);
+    }
+
+    async function crashGame() {
+        if(!gameActive || gameOver || collected) return;
+        gameOver = true;
+        gameActive = false;
+        document.getElementById('winAmountDisplay').innerHTML = `💥 መኪና ገጥቷል! ውርርዱ ጠፋ!`;
+        addToHistory(0);
+        await db.ref(`users/${currentUser.id}/totalGames`).transaction(g => (g||0) + 1);
+        await db.ref(`users/${currentUser.id}/totalBet`).transaction(tb => (tb||0) + currentBet);
+        document.getElementById('goBtn').disabled = false;
+        document.getElementById('collectBtn').disabled = false;
+        setTimeout(() => {
+            if(!gameActive) {
+                document.getElementById('winAmountDisplay').innerHTML = "";
+                document.getElementById('currentMultiplier').innerHTML = "1.00x";
+            }
+        }, 2000);
+    }
+
+    async function collectWin() {
+        if(!gameActive || gameOver || collected) return;
+        collected = true;
+        gameActive = false;
+        let winAmount = currentBet * currentMultiplier;
+        await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) + winAmount);
+        currentUser.balance += winAmount;
+        await db.ref(`users/${currentUser.id}/wins`).transaction(w => (w||0) + 1);
+        await db.ref(`users/${currentUser.id}/totalGames`).transaction(g => (g||0) + 1);
+        await db.ref(`users/${currentUser.id}/totalBet`).transaction(tb => (tb||0) + currentBet);
+        updateBalanceDisplay();
+        document.getElementById('winAmountDisplay').innerHTML = `🎉 አሸናፊ! +${winAmount.toFixed(2)} ETB 🎉`;
+        addToHistory(currentMultiplier);
+        document.getElementById('goBtn').disabled = false;
+        document.getElementById('collectBtn').disabled = false;
+        setTimeout(() => {
+            if(!gameActive) {
+                document.getElementById('winAmountDisplay').innerHTML = "";
+                document.getElementById('currentMultiplier').innerHTML = "1.00x";
+            }
+        }, 2500);
+    }
+
+    async function startGame() {
+        if(gameActive) return;
+        let bet = parseFloat(document.getElementById('betInput').value);
+        if(isNaN(bet) || bet < 1) bet = 1;
+        if(!currentUser) return;
+        if(currentUser.balance < bet) {
+            alert("ባላንስ በቂ አይደለም!");
+            return;
+        }
+        await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0) - bet);
+        currentUser.balance -= bet;
+        updateBalanceDisplay();
+        currentBet = bet;
+        currentMultiplier = 1.00;
+        gameActive = true;
+        gameOver = false;
+        collected = false;
+        lanes = [];
+        for(let i=0; i<6; i++) addLane();
+        document.getElementById('currentMultiplier').innerHTML = "1.00x";
+        document.getElementById('winAmountDisplay').innerHTML = `💰 ቢሰበስቡ: ${bet.toFixed(2)} ETB`;
+        document.getElementById('goBtn').disabled = true;
+        document.getElementById('collectBtn').disabled = false;
+        if(animationId) cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(animate);
+    }
+
+    // Resize canvas and set chickenY
+    function resizeCanvas() {
+        if(!canvas) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight - 150; // leave space for UI
+        chickenY = canvas.height - 60;
+    }
+
+    // Authentication functions (same as before, but with IP fetch)
+    fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>currentIp=d.ip).catch(()=>currentIp="local_"+Math.random());
+
+    window.switchAuth = (mode) => {
+        document.getElementById('loginPanel').style.display = mode === 'login' ? 'block' : 'none';
+        document.getElementById('regPanel').style.display = mode === 'register' ? 'block' : 'none';
+        document.getElementById('loginTabBtn').className = mode === 'login' ? 'tab-btn active' : 'tab-btn';
+        document.getElementById('regTabBtn').className = mode === 'register' ? 'tab-btn active' : 'tab-btn';
+        document.getElementById('authError').innerHTML = '';
+    };
+
+    window.handleRegister = async () => {
+        const phone = document.getElementById('regPhone').value.trim();
+        const pass = document.getElementById('regPass').value;
+        if(phone.length < 9 || pass.length < 3) { document.getElementById('authError').innerHTML = "ስልክ ቁጥር እና ፓስወርድ በትክክል ያስገቡ!"; return; }
+        const ipKey = currentIp.replace(/\./g, '_');
+        const ipCheck = await db.ref(`ip_registry/${ipKey}`).once('value');
+        if(ipCheck.exists()) { document.getElementById('authError').innerHTML = "ይህ መሳሪያ አስቀድሞ አካውንት ከፍቷል!"; return; }
+        const existing = await db.ref(`users/${phone}`).once('value');
+        if(existing.exists()) { document.getElementById('authError').innerHTML = "ይህ ስልክ ተመዝግቧል!"; return; }
+        await db.ref(`users/${phone}`).set({
+            id: phone, password: pass, balance: 50, ip: currentIp, joined: Date.now(),
+            registeredPhone: phone, totalGames: 0, wins: 0, totalBet: 0
+        });
+        await db.ref(`ip_registry/${ipKey}`).set(phone);
+        document.getElementById('authError').innerHTML = "✅ ተመዝግበዋል! 50 ብር ቦነስ! አሁን ይግቡ";
+        switchAuth('login');
+    };
+
+    window.handleLogin = async () => {
+        const phone = document.getElementById('loginPhone').value;
+        const pass = document.getElementById('loginPass').value;
+        const snap = await db.ref(`users/${phone}`).once('value');
+        if(!snap.exists()) { document.getElementById('authError').innerHTML = "ተጠቃሚ አልተገኘም!"; return; }
+        const data = snap.val();
+        if(data.password !== pass) { document.getElementById('authError').innerHTML = "የይለፍ ቃል ስህተት!"; return; }
+        currentUser = data;
+        currentUser.totalGames = currentUser.totalGames || 0;
+        currentUser.wins = currentUser.wins || 0;
+        await db.ref(`users/${phone}/ip`).set(currentIp);
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('gameContainer').style.display = 'flex';
+        canvas = document.getElementById('gameCanvas');
+        ctx = canvas.getContext('2d');
+        resizeCanvas();
+        window.addEventListener('resize', () => { resizeCanvas(); draw(); });
+        updateBalanceDisplay();
+        db.ref(`users/${currentUser.id}/balance`).on('value', s => {
+            if(s.exists()) { currentUser.balance = s.val(); updateBalanceDisplay(); }
+        });
+        draw();
+    };
+
+    window.showForgotPassword = () => {
+        const phone = prompt("ስልክ ቁጥርዎን ያስገቡ:");
+        if(!phone) return;
+        const newPass = prompt("አዲስ ፓስወርድ ያስገቡ:");
+        if(!newPass || newPass.length < 3) return alert("ቢያንስ 3 ፊደል");
+        db.ref(`users/${phone}`).once('value', async (snap) => {
+            if(!snap.exists()) return alert("አልተገኘም");
+            await db.ref(`users/${phone}/password`).set(newPass);
+            alert("ፓስወርድ ተቀይሯል");
+        });
+    };
+
+    window.submitDeposit = async () => {
+        let name = document.getElementById('depositName').value;
+        let amt = parseFloat(document.getElementById('depositAmount').value);
+        if(!name || !amt) return alert("መረጃ ይሙሉ!");
+        await db.ref('deposit_requests').push({ uid: currentUser.id, name, amount: amt, time: Date.now() });
+        alert("ጥያቄ ተልኳል!");
+        closeDeposit();
+    };
+
+    window.submitWithdraw = async () => {
+        let amt = parseFloat(document.getElementById('withdrawAmount').value);
+        let acc = document.getElementById('withdrawAccount').value;
+        if(amt<100) return alert("ዝቅተኛው 100 ብር!");
+        if(!acc) return alert("አካውንት ያስገቡ!");
+        if(currentUser.balance < amt) return alert("ባላንስ አይበቃም!");
+        await db.ref(`users/${currentUser.id}/balance`).transaction(b => (b||0)-amt);
+        await db.ref('withdrawals').push({ uid: currentUser.id, amount: amt, account: acc, time: Date.now() });
+        alert("ጥያቄ ተልኳል!");
+        closeWithdraw();
+    };
+
+    function openDeposit() { document.getElementById('depositModal').style.display='flex'; }
+    function closeDeposit() { document.getElementById('depositModal').style.display='none'; }
+    function openWithdraw() { document.getElementById('withdrawModal').style.display='flex'; }
+    function closeWithdraw() { document.getElementById('withdrawModal').style.display='none'; }
+
+    // Admin & Owner (same as before but owner by 5 taps on canvas)
+    async function checkAdminPassword(inputPwd) {
+        const snap = await db.ref('admin_password').once('value');
+        const stored = snap.val();
+        const defaultPass = "fuadiran2129";
+        return stored ? inputPwd === stored : inputPwd === defaultPass;
+    }
+
+    function checkAdmin() {
+        const pwd = prompt("🔐 አድሚን ፓስወርድ:");
+        if (!pwd) return;
+        checkAdminPassword(pwd).then(valid => {
+            if (valid) {
+                document.getElementById('adminPanel').style.display = 'block';
+                loadAdminData();
+            } else alert("የተሳሳተ ፓስወርድ!");
+        });
+    }
+    document.body.ondblclick = () => checkAdmin();
+
+    async function logAdminAction(adminId, action, target, amount) {
+        await db.ref('admin_logs').push({ adminId, action, target, amount, timestamp: Date.now() });
+    }
+
+    async function adminRecharge() {
+        const target = document.getElementById('adminTarget').value;
+        const amt = parseFloat(document.getElementById('adminAmt').value);
+        if (!target || isNaN(amt)) return;
+        const snap = await db.ref(`users/${target}`).once('value');
+        if (!snap.exists()) return alert("አልተገኘም!");
+        await db.ref(`users/${target}/balance`).transaction(b => (b||0) + amt);
+        const adminId = currentUser ? currentUser.id : "Unknown Admin";
+        await logAdminAction(adminId, "Recharge", target, amt);
+        alert(`ለ ${maskPhone(target)} ${amt} ብር ተሞልቷል!`);
+        if (currentUser && currentUser.id == target) currentUser.balance += amt;
+        loadAdminData();
+    }
+
+    async function adminDeduct() {
+        const target = document.getElementById('adminTarget').value;
+        const amt = parseFloat(document.getElementById('adminAmt').value);
+        if (!target || isNaN(amt)) return;
+        const snap = await db.ref(`users/${target}`).once('value');
+        if (!snap.exists()) return alert("አልተገኘም!");
+        let current = snap.val().balance || 0;
+        if (current < amt) return alert("በቂ ባላንስ የለም!");
+        await db.ref(`users/${target}/balance`).transaction(b => (b||0)-amt);
+        const adminId = currentUser ? currentUser.id : "Unknown Admin";
+        await logAdminAction(adminId, "Deduct", target, amt);
+        alert(`ከ ${maskPhone(target)} ባላንስ ${amt} ብር ተቀንሷል!`);
+        if (currentUser && currentUser.id == target) currentUser.balance -= amt;
+        loadAdminData();
+    }
+
+    async function loadAdminData() {
+        let users = await db.ref("users").once('value');
+        let html = '';
+        users.forEach(u => { let val=u.val(); html+=`<div class="list-item"><span><b>${maskPhone(val.id)}</b><br><small>Games:${val.totalGames||0} Wins:${val.wins||0}</small></span><span>${(val.balance||0).toFixed(2)} ETB</span></div>`; });
+        document.getElementById('adminUsersList').innerHTML = html;
+        let deposits = await db.ref("deposit_requests").once('value');
+        let depHtml=''; deposits.forEach(d=>{ let v=d.val(); depHtml+=`<div class="list-item"><div><b>${maskPhone(v.uid)}</b><br>${v.name}<br>${v.amount} ETB</div><button onclick="removeReq('deposit_requests','${d.key}')" style="background:#2ecc71;">✅</button></div>`; });
+        document.getElementById('adminDepositsList').innerHTML = depHtml||"ምንም";
+        let withdraws = await db.ref("withdrawals").once('value');
+        let witHtml=''; withdraws.forEach(w=>{ let v=w.val(); witHtml+=`<div class="list-item"><div><b>${maskPhone(v.uid)}</b><br>${v.account}<br>${v.amount} ETB</div><button onclick="removeReq('withdrawals','${w.key}')" style="background:#2ecc71;">✅</button></div>`; });
+        document.getElementById('adminWithdrawsList').innerHTML = witHtml||"ምንም";
+    }
+
+    window.removeReq = async (ref,key) => { await db.ref(`${ref}/${key}`).remove(); loadAdminData(); };
+    window.closeAdmin = () => { document.getElementById('adminPanel').style.display = 'none'; };
+    window.closeOwnerPanel = () => { document.getElementById('ownerPanel').style.display = 'none'; };
+
+    async function loadAdminLogs() {
+        const logsSnap = await db.ref('admin_logs').once('value');
+        const logs = logsSnap.val() || {};
+        const container = document.getElementById('adminLogsList');
+        let html = '';
+        const sorted = Object.entries(logs).sort((a,b) => b[1].timestamp - a[1].timestamp);
+        for (let [key, log] of sorted) {
+            html += `<div class="log-item"><div><span class="log-admin">👤 ${log.adminId}</span> | ${log.action}</div><div>🎯 ${log.target} | 💰 ${log.amount} ETB</div><div style="font-size:10px;">${new Date(log.timestamp).toLocaleString()}</div></div>`;
+        }
+        container.innerHTML = html || "<p>ምንም እንቅስቃሴ የለም</p>";
+    }
+
+    async function changeAdminPassword() {
+        const newPass = document.getElementById('newAdminPass').value.trim();
+        if (!newPass || newPass.length < 4) return alert("ቢያንስ 4 ፊደል");
+        await db.ref('admin_password').set(newPass);
+        alert("አድሚን ፓስወርድ ተቀይሯል!");
+        document.getElementById('newAdminPass').value = '';
+    }
+
+    // Owner panel: 5 rapid taps on canvas
+    let tapCount = 0;
+    let tapTimer = null;
+    function onCanvasTap() {
+        tapCount++;
+        if(tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapCount = 0; }, 2000);
+        if(tapCount >= 5) {
+            tapCount = 0;
+            const ownerPass = prompt("👑 ኦውነር ፓስወርድ ያስገቡ:");
+            if(ownerPass === "fuadJEMAL567") {
+                document.getElementById('ownerPanel').style.display = 'block';
+                loadAdminLogs();
+            } else {
+                alert("የተሳሳተ ፓስወርድ!");
+            }
+        }
+    }
+
+    // Event listeners after DOM ready
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('goBtn').onclick = () => startGame();
+        document.getElementById('collectBtn').onclick = () => { if(gameActive && !gameOver && !collected) collectWin(); };
+        document.getElementById('allinBtn').onclick = () => { if(currentUser) document.getElementById('betInput').value = currentUser.balance.toFixed(2); };
+        const canvasElem = document.getElementById('gameCanvas');
+        if(canvasElem) canvasElem.addEventListener('click', onCanvasTap);
+    });
+</script>
+</body>
+</html>
+```
